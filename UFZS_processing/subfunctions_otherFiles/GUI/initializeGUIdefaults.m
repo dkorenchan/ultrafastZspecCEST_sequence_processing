@@ -25,6 +25,8 @@ params.edge = 40; %Gaussian filter attenuation at ends of FID (dB)
 % params.zeropts = 200; %number of points to set to zero at beginning + end of filter
 params.ppmwdw=8; %adjusts ppm window of z-spectra: spectral values kept  
     %within +/-ppmwdw
+params.MTwingStart=0; %MT pre-fit (1/Z mode, or Z mode with MTprefitZ): fit MT
+    %only where |ppm| > MTwingStart. 0 = auto (outer 2 ppm of the ppm window)
 procflgs.norm = true; %if true, performs spectral normalization - this 
     %helps reduce signal fluctuations between B1 values, due to stability 
     %issues e.g.
@@ -52,6 +54,8 @@ params.fixind=2; %index in power list of spectrum to use for fixing
 procflgs.MTsuperLorentz=true; %true when MTlineshape is 'superlorentzian' (kept for conventional path)
 params.MTlineshape='superlorentzian'; %MT lineshape for invZ pre-fitting: 'lorentzian','gaussian','superlorentzian'
 procflgs.invZfit=true; %true = 1/Z fitting (default); false = conventional Z fitting
+procflgs.MTprefitZ=false; %conventional Z fitting only: if true, pre-fit MT on the
+    %wings (same as 1/Z mode) and use as fixed background instead of an MT peak
 procflgs.saveDefaults=false; %never auto-checked; set true in GUI to persist current selections
 
 if ~skipSaved

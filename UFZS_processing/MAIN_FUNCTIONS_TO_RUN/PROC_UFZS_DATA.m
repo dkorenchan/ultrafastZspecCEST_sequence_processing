@@ -35,9 +35,8 @@ set(0, 'DefaultAxesLineWidth',1,'DefaultAxesFontSize',22,...
           'DefaultAxesLabelFontSizeMultiplier',1.2);   
 
 if nargin < 1
-disp('No previous data specified. Starting processing pipeline...')
-
-
+    disp('No previous data specified. Starting processing pipeline...')
+    
 %% INTERACTIVE PARAMETER SETTINGS, DISPLAY NOTIFICATIONS
 
 % Show interactive window for selecting processing parameters
@@ -96,7 +95,7 @@ if procflgs.peakfit
         % R1*cos^2(theta)*(1/Z-1) fitting with optional MT pre-fit
         [results,params]=invZ_R1cos2th_fit_display(results,params,procflgs,timing);
     else
-        results=zPeaks_fit_display(results,params,procflgs);
+        [results,params]=zPeaks_fit_display(results,params,procflgs);
 %         results=invZpeaks_fit_display(results,params,procflgs);
     end
 else

@@ -13,8 +13,17 @@
 %   OUTPUTS:
 %       results     -   Struct comprised of the input results but now also
 %                       containing results from z-peak fitting
+%       ppars       -   Updated params: MT removed from .pools when
+%                       pre-fitted as background (pflgs.MTprefitZ=true)
 %
-function results=zPeaks_fit_display(results,ppars,pflgs)
+%   OPTION pflgs.MTprefitZ: if true and the MT pool is selected, MT is NOT
+%   fit as a peak. Instead, the same MT pre-fit used for 1/Z fitting
+%   (MTvsW1fit_Z: Henkelman model with ppars.MTlineshape, fitted jointly
+%   across all B1 on the outer 2 ppm wings of each side) is performed, and
+%   the resulting MT-only (1-Z_MT) curve is subtracted from (1-Z) as a
+%   fixed additive background before fitting the remaining peaks.
+%
+function [results,ppars]=zPeaks_fit_display(results,ppars,pflgs)
 set(0,'DefaultFigureWindowStyle','docked') %this will keep all fitting 
     %figs together
 pvals=1:size(results.zspec,1); %list of (other) power indices to fit
@@ -28,6 +37,68 @@ elseif strcmp(ppars.peaktype,'Lorentzian')
     disp('Performing Lorentzian peak fitting of z-spectra...')
     npar=4; % # of parameters defining each Lorentzian peak
     pfitvals=setLPeakBounds;
+end
+
+% Optional MT pre-fit (same pipeline as invZ_R1cos2th_fit_display STEP 1)
+if ~isfield(pflgs,'MTprefitZ')
+    pflgs.MTprefitZ=false;
+end
+MT_1minusZ=zeros(size(results.zspec)); %MT background in (1-Z); zero = no prefit
+if pflgs.MTprefitZ && any(strcmp(ppars.pools,'MT'))
+    ppm=results.zspecppm;
+    all_Zspec=results.zspec;
+
+    % Prompt for T1 (needed by MT model; stored for later QUESP fitting)
+    answer      = inputdlg({'Water 1H T1 (s):'}, 'MT pre-fitting: R1 parameter', 1, {'4.2'});
+    results.T1w = str2double(answer{1});
+    R1          = 1 / results.T1w;
+
+    disp('***MT PRE-FIT: Fitting MT pool using high-ppm wings of the Z-spectrum...')
+    if isfield(ppars,'MTwingStart') && ~isempty(ppars.MTwingStart) && ...
+            ppars.MTwingStart > 0
+        % User-specified wing start: fit MT only where |ppm| > MTwingStart
+        if ppars.MTwingStart >= min(abs([min(ppm), max(ppm)]))
+            error(['MT wing start (+/-' num2str(ppars.MTwingStart) ...
+                ' ppm) is outside the z-spectrum window (' ...
+                num2str(min(ppm),'%.2f') ' to ' num2str(max(ppm),'%.2f') ...
+                ' ppm). Lower it or widen the ppm window.'])
+        end
+        FitParam.MT.ppmExclude  = [-ppars.MTwingStart, ppars.MTwingStart];
+        disp(['***MT wings: |ppm| > ' num2str(ppars.MTwingStart) ' ppm'])
+    else
+        dppmWings               = 2;          % ppm range for each wing to fit for MT
+        disp(['***Wing length on each side: ' num2str(dppmWings) ' ppm'])
+        FitParam.MT.ppmExclude  = [round(min(ppm)+dppmWings), ...
+                                   round(max(ppm)-dppmWings)];  % ppm range to exclude from MT fit
+    end
+    if FitParam.MT.ppmExclude(1)>-4
+        warning(['You may have rNOE contamination in MT fitting! ' ...
+            'Consider a wider z-spectrum ppm display window'])
+    end
+    if FitParam.MT.ppmExclude(2)<6
+        warning(['You may have CEST peak contamination in MT fitting! ' ...
+            'Consider a wider z-spectrum ppm display window'])
+    end
+    FitParam.MT.ppmReinclude    = [0, 0];     % sub-range within exclusion to re-include
+    FitParam.MT.wtHigherSatAmpl = false;
+    FitParam.MT.fixUndercut     = false;
+    FitParam.MT.plot            = true;
+    FitParam.MT.lineshape       = ppars.MTlineshape;
+    FitParam.R1                 = R1;
+    FitParam.Magfield           = results.omega_0_MHz;
+    [FitResult_MT, ~] = MTvsW1fit_Z(ppm, all_Zspec, results.satT, FitParam);
+    MT_Zfit = FitResult_MT.Z;
+    % Ensure orientation matches all_Zspec (n_satpwr x n_ppm)
+    if ~isequal(size(MT_Zfit), size(all_Zspec))
+        MT_Zfit = MT_Zfit';
+    end
+    results.EstMT = FitResult_MT; % full MT fit result (model, coeffs, Z)
+    MT_1minusZ = 1 - MT_Zfit;
+    disp('***MT PRE-FIT: COMPLETE! MT will be used as fixed background in (1-Z).')
+    % Remove MT from pool list since it is now encoded in the background
+    ppars.pools = ppars.pools(~strcmp(ppars.pools, 'MT'));
+else
+    pflgs.MTprefitZ=false;
 end
 
 % If MT is to be fit to a super-Lorentzian, override MT fitting parameters
@@ -82,7 +153,7 @@ for i = pvals
     % If pflgs.water1st=true, fit for water, NOE, and MT pools using 
     % negative ppm values only prior to fitting other peaks
     if pflgs.water1st
-        fitspec=1-squeeze(results.zspec(i,:));
+        fitspec=1-squeeze(results.zspec(i,:))-MT_1minusZ(i,:); %MT_1minusZ=0 unless pflgs.MTprefitZ
         EPfirst = ufzsMultiPeakFit(results.zspecppm, ...
             fitspec,results.omega_0_MHz,...
             firstnames,pfitvals,fixvals);
@@ -92,7 +163,7 @@ for i = pvals
     end
     
     % Then, fit the rest of the peaks
-    fitspec=1-squeeze(results.zspec(i,:));
+    fitspec=1-squeeze(results.zspec(i,:))-MT_1minusZ(i,:); %MT_1minusZ=0 unless pflgs.MTprefitZ
     [results.EstParams{i},~,~,~,ind_fits{i}] = ufzsMultiPeakFit(...
         results.zspecppm,fitspec,results.omega_0_MHz,...
         ppars.pools,pfitvals,fixvals,ppars.ppmwt,true);
@@ -130,5 +201,11 @@ for i = pvals
     end
 end
 results.indivFits=ind_fits;
+% Add MT model coefficients to each per-power EstParams entry (as in 1/Z mode)
+if pflgs.MTprefitZ
+    for i = 1:size(results.zspec,1)
+        results.EstParams{i}.MT = FitResult_MT.coeffs(:);
+    end
+end
 set(0,'DefaultFigureWindowStyle','normal') %turn off figure docking
 end
