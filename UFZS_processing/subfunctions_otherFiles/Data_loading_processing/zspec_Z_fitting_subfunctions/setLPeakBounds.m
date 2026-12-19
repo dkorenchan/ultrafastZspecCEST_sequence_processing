@@ -24,6 +24,11 @@ x.OH.st=    [0.01   1.2     0.8     0       ];      % initial value
 x.OH.lb=    [0      1       0.6     0       ];      % lower bound
 x.OH.ub=    [0.5    5       1       0       ];      % upper bound
 
+%Guan pool
+x.guan.st= [0.025  1       2.0     0       ];      % initial value
+x.guan.lb= [0      0.2     1.5     0       ];      % lower bound
+x.guan.ub= [0.8    5.0     2.5     0       ];      % upper bound
+
 % Amine pool
 x.amine.st= [0.01   1       1.8     0       ];      % initial value
 x.amine.lb= [0      0.2     1.3     0       ];      % lower bound

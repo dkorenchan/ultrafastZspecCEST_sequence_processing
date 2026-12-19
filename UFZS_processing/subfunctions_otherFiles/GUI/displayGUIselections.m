@@ -78,8 +78,21 @@ if procflgs.peakfit
         disp(['----Fitting will focus on the following ppm value(s): [' ...
             num2str(params.ppmwt) ']'])
     end
+    if any(strcmp(params.pools,'MT')) && (procflgs.invZfit || ...
+            (isfield(procflgs,'MTprefitZ') && procflgs.MTprefitZ))
+        if isfield(params,'MTwingStart') && params.MTwingStart > 0
+            disp(['--MT pre-fit: wings at |ppm| > ' num2str(params.MTwingStart)])
+        else
+            disp('--MT pre-fit: wings = outer 2 ppm of the z-spectrum window')
+        end
+    end
     if any(strcmp(params.pools,'MT')) && ~procflgs.invZfit
         disp(['--Peak fitting: MT pool lineshape: ' params.MTlineshape])
+        if isfield(procflgs,'MTprefitZ') && procflgs.MTprefitZ
+            disp(['----MT pool will be pre-fitted on the Z-spectrum wings (' ...
+                params.MTlineshape ' lineshape, same as 1/Z mode) and ' ...
+                'subtracted as a fixed background in (1-Z)'])
+        end
     end
     if procflgs.invZfit
         disp(['--Peak fitting: will use R1*cos^2(theta)*(1/Z-1) fitting; ' ...

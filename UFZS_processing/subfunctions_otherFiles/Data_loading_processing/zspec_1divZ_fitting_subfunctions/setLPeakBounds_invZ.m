@@ -29,6 +29,11 @@ x.OH.st=    [.8     3       0.8     0       ];
 x.OH.lb=    [0      0.2     0.6     0       ];
 x.OH.ub=    [5      10      1.0     0       ];
 
+% Guan pool
+x.guan.st= [1      1       2.0     0       ];  % initial value
+x.guan.lb= [0      0.2     1.6     0       ];  % lower bound
+x.guan.ub= [30     5.0     2.4     0       ];  % upper bound
+
 % Amine pool  (from CESTvsW1fit_1divZminus1xR1.m)
 x.amine.st= [1      3       3.0     0       ];
 x.amine.lb= [0      0.2     2.5     0       ];

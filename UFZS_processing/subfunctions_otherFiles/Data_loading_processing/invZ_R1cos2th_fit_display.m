@@ -75,10 +75,23 @@ fixvals.MTsuperLorentz = false; % MT is handled via pre-fitting in this mode
 %% STEP 1 - MT PRE-FITTING IN Z-SPACE (skipped when MT pool not selected)
 if hasMT
     disp('***STEP 1: Fitting MT pool using high-ppm wings of the Z-spectrum...')
-    dppmWings                   = 2;          % ppm range for each wing to fit for MT
-    disp(['***Wing length on each side: ' num2str(dppmWings) ' ppm'])
-    FitParam.MT.ppmExclude      = [round(min(ppm)+dppmWings), ...
+    if isfield(ppars,'MTwingStart') && ~isempty(ppars.MTwingStart) && ...
+            ppars.MTwingStart > 0
+        % User-specified wing start: fit MT only where |ppm| > MTwingStart
+        if ppars.MTwingStart >= min(abs([min(ppm), max(ppm)]))
+            error(['MT wing start (+/-' num2str(ppars.MTwingStart) ...
+                ' ppm) is outside the z-spectrum window (' ...
+                num2str(min(ppm),'%.2f') ' to ' num2str(max(ppm),'%.2f') ...
+                ' ppm). Lower it or widen the ppm window.'])
+        end
+        FitParam.MT.ppmExclude  = [-ppars.MTwingStart, ppars.MTwingStart];
+        disp(['***MT wings: |ppm| > ' num2str(ppars.MTwingStart) ' ppm'])
+    else
+        dppmWings               = 2;          % ppm range for each wing to fit for MT
+        disp(['***Wing length on each side: ' num2str(dppmWings) ' ppm'])
+        FitParam.MT.ppmExclude  = [round(min(ppm)+dppmWings), ...
                                    round(max(ppm)-dppmWings)];  % ppm range to exclude from MT fit
+    end
     if FitParam.MT.ppmExclude(1)>-4
         warning(['You may have rNOE contamination in MT fitting! ' ...
             'Consider a wider z-spectrum ppm display window'])

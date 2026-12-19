@@ -54,7 +54,7 @@ end
 % Set up fitting parameters
 opts=fitoptions('Method','NonlinearLeastSquares','Display','iter',...
     'DiffMaxChange',1e-3,'DiffMinChange',1e-12,'MaxFunEvals',6000,'MaxIter',4000,...
-    'TolFun',1e-15,'TolX',1e-15,'Weights',reswt);
+    'TolFun',1e-10,'TolX',1e-10,'Weights',reswt); % JWW changed TolFun/TolX to 1e-10 from 1e-15
 opts.StartPoint =[0,    1,      .05,    40,     10e-6,    -0.5*FitParam.Magfield];
 opts.Lower      =[0,    1,      .005,   1,      1e-6,     -1*FitParam.Magfield];
 opts.Upper      =[0,    10,     .3,     200,    100e-6,   1*FitParam.Magfield];

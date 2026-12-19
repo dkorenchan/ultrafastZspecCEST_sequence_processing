@@ -15,7 +15,7 @@ function [configs,opts]=initUserSettingsUFZS()
 disp('Loading user configuration settings from file initUserSettingsUFZS.m...')
 %% USER CONFIGURATION SETTINGS
 % Paths and strings to identify datasets to load
-configs.load_path = '/Users/dk384/Documents/Laboratory/MGH_Farrar-Rosen/Data/14T_Bruker/NMR'; 
+configs.load_path = '/Users/jonah/Documents/Vandsburger_Lab/Manuscripts/QUESP/Data'; 
     %path to data
 configs.pptarget1d = 'ufzs1d'; %string to use for finding 1D Z-spectral datasets (DK 
     %pulse sequence file - set plval = 9, dsatval = 9)
@@ -51,8 +51,9 @@ configs.drecval=1; %index of D parameter array used for relaxation delay
 % for QUESP fitting
 % opts - Fit start value and boundaries
 % fs (M)| ksw (Hz)
-estConc = 11 * 1.62/(110e3);
+% estConc = 11 * 1.62/(110e3);
 % estConc = 3 * 50/(110e3);
+estConc = 3 * 30/(110e3);
 opts.Lower      =   [estConc*.0001  50];
 opts.StartPoint =   [estConc*.1     1000];
 opts.Upper      =   [estConc*100    10000];
